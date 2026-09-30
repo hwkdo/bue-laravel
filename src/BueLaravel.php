@@ -342,6 +342,42 @@ class BueLaravel
     }
 
     /**
+     * Weitere Betriebsstätten eines Betriebs (Oberbetrieb = Betriebsnummer).
+     *
+     * @return Collection<int, object>
+     */
+    public function getBetriebsstaettenByBetriebsnr(int|string $betriebsnr): Collection
+    {
+        return $this->table('intranet.betr_betriebsstaetten_details')
+            ->select('*')
+            ->where('oberbetrieb', $betriebsnr)
+            ->get();
+    }
+
+    /**
+     * Betriebspersonen ohne Ausbilder-Filter (Inhaber / Gesellschafter / Vertreter / Betriebsleiter).
+     * Select * für Legacy-Formwerk-HTML-Kompatibilität.
+     *
+     * @return Collection<int, object>
+     */
+    public function getBetriebPersonenOhneAusbilderByBetriebsnr(int|string $betriebsnr): Collection
+    {
+        return $this->table('intranet.betr_personen')
+            ->select('*')
+            ->where('betriebsnummer', $betriebsnr)
+            ->get()
+            ->filter(function (object $data): bool {
+                $stellung = (string) ($data->personhatstellung ?? '');
+
+                return str_contains($stellung, 'Inhaber')
+                    || str_contains($stellung, 'persönl. haft. Gesellschafter')
+                    || str_contains($stellung, 'gesetzl. Vertreter')
+                    || str_contains($stellung, 'fachl. Betriebsleiter');
+            })
+            ->values();
+    }
+
+    /**
      * @return Collection<int, object>
      */
     public function getBetriebPersonenByBetriebsnr(int|string $betriebsnr): Collection
